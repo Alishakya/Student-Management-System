@@ -1,0 +1,102 @@
+CREATE DATABASE student_management;
+USE student_management;
+
+-- 🟢 Admin Table
+CREATE TABLE Admin (
+    admin_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL
+);
+INSERT INTO Admin (username, password) VALUES ('admin', 'admin123');
+-- 🟢 Faculty Table
+CREATE TABLE Faculty (
+    faculty_id INT AUTO_INCREMENT PRIMARY KEY,
+    faculty_name VARCHAR(100) NOT NULL,
+    descriptions varchar(200)
+);
+
+-- 🟢 Semester Table
+CREATE TABLE Semester (
+    semester_id INT AUTO_INCREMENT PRIMARY KEY,
+    semester_number INT NOT NULL
+);
+
+ALTER TABLE Semester 
+DROP FOREIGN KEY semester_ibfk_1, 
+DROP COLUMN faculty_id;
+DELETE FROM Semester WHERE semester_number = 0;
+
+
+INSERT INTO Semester (semester_number) 
+VALUES  
+(1), 
+(2), 
+(3), 
+(4), 
+(5), 
+(6), 
+(7), 
+(8);
+-- 🟢 Teacher Table
+CREATE TABLE Teacher (
+    teacher_id INT AUTO_INCREMENT PRIMARY KEY,
+    tid VARCHAR(20) UNIQUE not null,
+    name VARCHAR(100) NOT NULL,
+    contact VARCHAR(100) NOT NULL,
+    image VARCHAR(255),
+    password VARCHAR(255) NOT NULL
+);
+
+-- 🟢 Assign Teachers to Faculties and Semesters
+CREATE TABLE Teacher_Assignment (
+    assignment_id INT AUTO_INCREMENT PRIMARY KEY,
+    teacher_id INT NOT NULL,
+    faculty_id INT NOT NULL,
+    semester_id INT NOT NULL,
+    FOREIGN KEY (teacher_id) REFERENCES Teacher(teacher_id) ON DELETE CASCADE,
+    FOREIGN KEY (faculty_id) REFERENCES Faculty(faculty_id) ON DELETE CASCADE,
+    FOREIGN KEY (semester_id) REFERENCES Semester(semester_id) ON DELETE CASCADE
+);
+
+  alter table teacher add column assignment_id int ;
+ALTER TABLE Teacher 
+ADD CONSTRAINT fk_teacher_assignment 
+FOREIGN KEY (assignment_id) 
+REFERENCES Teacher_Assignment(assignment_id) 
+ON DELETE CASCADE;
+
+
+-- 🟢 Student Table
+CREATE TABLE Student (
+    student_id INT AUTO_INCREMENT PRIMARY KEY,
+    uid VARCHAR(20) UNIQUE not null,
+    username VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    image VARCHAR(255),
+    faculty_id INT NOT NULL,
+    current_semester INT NOT NULL DEFAULT 1,
+    enrollment_date DATE NOT NULL,
+    FOREIGN KEY (faculty_id) REFERENCES Faculty(faculty_id) ON DELETE CASCADE
+);
+
+
+-- 🟢 Enable Event Scheduler (Only needed once)
+SET GLOBAL event_scheduler = ON;
+
+-- 🟢 Create an Automated Event for Semester Update
+CREATE EVENT Auto_Update_Semester
+ON SCHEDULE EVERY 1 DAY
+DO
+  UPDATE Student 
+  SET current_semester = 
+      1 + FLOOR(DATEDIFF(CURDATE(), enrollment_date) / 180) 
+  WHERE current_semester < 8;
+  
+  alter table student add column semester_id int not null;
+  ALTER TABLE Student 
+ADD CONSTRAINT fk_student_semester 
+FOREIGN KEY (semester_id) 
+REFERENCES Semester(semester_id) 
+ON DELETE CASCADE;
+
+  select * from Admin;
